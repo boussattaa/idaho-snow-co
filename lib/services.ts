@@ -1,7 +1,7 @@
 export const SITE_CONFIG = {
   businessName: "Idaho Snow Co.",
   legalName: "Idaho Snow Co. LLC",
-  domain: "https://idahosnowco.com",
+  domain: "https://www.idahosnowco.com",
   phoneDisplay: "(208) 965-4285",
   phoneHref: "tel:2089654285",
   email: "quotes@idahosnowco.com",
