@@ -11,6 +11,7 @@ export function BrandLogo({ className = "h-10 w-10" }: BrandLogoProps) {
       alt="Idaho Snow Co. Crest Logo"
       width={96}
       height={96}
+      sizes="40px"
       priority
       className={className}
     />

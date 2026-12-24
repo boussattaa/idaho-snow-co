@@ -284,6 +284,10 @@ export const LOCATION_TRAVEL_ZONE_MAP: Record<string, TravelZoneId> = {
   lowman: "zone-2-canyon-payette-fork",
   "idaho-city": "zone-3-boise-basin-foothills",
   "bogus-basin": "zone-3-boise-basin-foothills",
+  "Boise Metro": "zone-3-boise-basin-foothills",
+  Meridian: "zone-3-boise-basin-foothills",
+  Nampa: "zone-3-boise-basin-foothills",
+  Eagle: "zone-3-boise-basin-foothills",
 };
 
 export interface QuoteCalculationInput {

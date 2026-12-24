@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
+  Building2,
   Calculator,
   ChevronDown,
   Menu,
@@ -33,6 +35,7 @@ export function Navbar() {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setServicesOpen(false);
+        setMobileOpen(false);
       }
     }
 
@@ -46,24 +49,51 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#0F172A]/95 text-[#F8FAFC] backdrop-blur-md">
-      {/* Configurable Dismissible Storm Alert Banner */}
+      {/* Dynamic Winter Readiness / Commercial Route Capacity Top Announcement Banner */}
       {STORM_BANNER_CONFIG.enabled && !bannerDismissed ? (
-        <div className="border-b border-amber-500/30 bg-gradient-to-r from-amber-500/20 via-slate-900 to-sky-500/20 px-4 py-2 text-xs">
+        <div
+          role="region"
+          aria-label="Winter commercial route capacity announcement"
+          className="border-b border-sky-400/25 bg-gradient-to-r from-slate-950 via-[#0B1528] to-slate-950 px-3 py-2 text-xs sm:px-6"
+        >
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 font-medium text-amber-100">
-              <span>{STORM_BANNER_CONFIG.text}</span>
-              <Link
-                href={STORM_BANNER_CONFIG.ctaHref}
-                className="inline-flex items-center whitespace-nowrap rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400 transition-colors"
-              >
-                {STORM_BANNER_CONFIG.ctaLabel} &rarr;
-              </Link>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              {/* Live Route Availability Indicator */}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-emerald-300">
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                </span>
+                <span>{STORM_BANNER_CONFIG.liveStatusLabel}</span>
+              </span>
+
+              <p className="font-medium leading-snug text-slate-100">
+                {STORM_BANNER_CONFIG.text}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={STORM_BANNER_CONFIG.ctaHref}
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-500 px-3 py-0.5 text-[11px] font-extrabold text-slate-950 shadow-sm hover:bg-amber-400 transition-colors"
+                >
+                  <span>{STORM_BANNER_CONFIG.ctaLabel}</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+                <Link
+                  href={STORM_BANNER_CONFIG.secondaryCtaHref}
+                  className="hidden items-center gap-1 whitespace-nowrap rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300 hover:bg-sky-500/25 transition-colors sm:inline-flex"
+                >
+                  <Building2 className="h-3 w-3" />
+                  <span>{STORM_BANNER_CONFIG.secondaryCtaLabel}</span>
+                </Link>
+              </div>
             </div>
+
             <button
               type="button"
               onClick={() => setBannerDismissed(true)}
-              aria-label="Dismiss storm alert banner"
-              className="rounded-lg p-1 text-slate-300 hover:bg-slate-800 hover:text-white"
+              aria-label="Dismiss commercial route announcement banner"
+              className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -73,20 +103,26 @@ export function Navbar() {
 
       {/* Main Nav Bar */}
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5 group whitespace-nowrap">
-          <BrandLogo className="h-10 w-10 shrink-0 rounded-xl shadow-md shadow-sky-500/20 transition-transform group-hover:scale-105" />
+        <Link
+          href="/"
+          className="group flex shrink-0 items-center gap-2.5 whitespace-nowrap"
+        >
+          <BrandLogo className="h-10 w-10 shrink-0 rounded-xl shadow-md shadow-sky-500/20 transition-transform motion-safe:group-hover:scale-105" />
           <div>
-            <span className="block whitespace-nowrap text-lg font-extrabold tracking-tight text-white leading-none">
+            <span className="block whitespace-nowrap text-lg font-extrabold leading-none tracking-tight text-white">
               Idaho Snow Co.
             </span>
-            <span className="block whitespace-nowrap text-[11px] font-medium tracking-wider text-sky-400 uppercase mt-0.5">
-              Hwy 55 &amp; Alpine Roof Care
+            <span className="mt-0.5 block whitespace-nowrap text-[11px] font-medium uppercase tracking-wider text-sky-400">
+              Treasure Valley &amp; Hwy 55 Snow
             </span>
           </div>
         </Link>
 
         {/* Desktop Links */}
-        <nav className="hidden items-center gap-5 xl:gap-6 lg:flex" aria-label="Main navigation">
+        <nav
+          className="hidden items-center gap-5 lg:flex xl:gap-6"
+          aria-label="Main navigation"
+        >
           <div
             ref={servicesMenuRef}
             className="relative"
@@ -130,11 +166,30 @@ export function Navbar() {
                       </span>
                     </Link>
                   ))}
+                  <Link
+                    href="/#lot-estimator"
+                    role="menuitem"
+                    onClick={() => setServicesOpen(false)}
+                    className="mt-1 block rounded-xl border-t border-slate-800 px-3.5 py-2.5 transition-colors hover:bg-slate-800/80"
+                  >
+                    <span className="block whitespace-nowrap text-sm font-semibold text-amber-300">
+                      Commercial &amp; HOA Lot Estimator
+                    </span>
+                    <span className="mt-0.5 block text-xs leading-snug text-slate-400">
+                      Seasonal Retainer vs. Per-Push Comparison
+                    </span>
+                  </Link>
                 </div>
               </div>
             ) : null}
           </div>
 
+          <Link
+            href="/#lot-estimator"
+            className="whitespace-nowrap text-sm font-medium text-amber-300 hover:text-amber-200 transition-colors"
+          >
+            Lot Estimator
+          </Link>
           <Link
             href="/locations"
             className="whitespace-nowrap text-sm font-medium text-slate-200 hover:text-sky-400 transition-colors"
@@ -157,7 +212,7 @@ export function Navbar() {
             href="/property-managers"
             className="whitespace-nowrap text-sm font-medium text-slate-200 hover:text-sky-400 transition-colors"
           >
-            STR &amp; HOAs
+            Commercial &amp; HOAs
           </Link>
         </nav>
 
@@ -185,6 +240,7 @@ export function Navbar() {
           type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-expanded={mobileOpen}
+          aria-controls="mobile-nav-menu"
           aria-label="Toggle navigation menu"
           className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-200 lg:hidden"
         >
@@ -194,19 +250,29 @@ export function Navbar() {
 
       {/* Mobile Dropdown */}
       {mobileOpen ? (
-        <div className="border-t border-slate-800 bg-slate-950 px-4 py-4 lg:hidden">
-          <nav className="flex flex-col space-y-2">
+        <div
+          id="mobile-nav-menu"
+          className="border-t border-slate-800 bg-slate-950 px-4 py-4 lg:hidden"
+        >
+          <nav className="flex flex-col space-y-2" aria-label="Mobile navigation">
             <Link
               href="/quote"
               onClick={() => setMobileOpen(false)}
               className="rounded-xl bg-sky-500/15 px-4 py-2.5 text-sm font-semibold text-sky-300"
             >
-              Instant Quote Calculator
+              3-Step Instant Quote Calculator
+            </Link>
+            <Link
+              href="/#lot-estimator"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl bg-amber-500/15 px-4 py-2.5 text-sm font-semibold text-amber-300"
+            >
+              Commercial Lot &amp; Driveway Retainer vs. Per-Push Estimator
             </Link>
             <Link
               href="/snow-load-calculator"
               onClick={() => setMobileOpen(false)}
-              className="rounded-xl bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-300"
+              className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-sky-200"
             >
               Roof Snow-Load (PSF) Weight Calculator
             </Link>
@@ -236,7 +302,7 @@ export function Navbar() {
               onClick={() => setMobileOpen(false)}
               className="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-900"
             >
-              Property Managers, HOAs &amp; STR Hosts
+              Commercial Lots, HOAs &amp; Property Managers
             </Link>
             <Link
               href="/guides"

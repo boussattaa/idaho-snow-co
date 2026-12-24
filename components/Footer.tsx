@@ -6,7 +6,7 @@ import { SERVICES, SITE_CONFIG } from "@/lib/services";
 
 export function Footer() {
   return (
-    <footer className="border-t border-slate-800 bg-[#0F172A] text-slate-300 pb-24 md:pb-10">
+    <footer className="border-t border-slate-800 bg-[#0F172A] text-slate-300 pb-28 md:pb-12">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
@@ -170,7 +170,16 @@ export function Footer() {
             reserved.
           </p>
           <p>
-            Fully insured mountain roof snow removal • Non-marring polymer blades •{" "}
+            Fully insured commercial &amp; mountain roof snow removal •{" "}
+            <a
+              href="https://premiercleaningpro.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sky-400 hover:text-sky-300 underline"
+            >
+              Spring Concrete &amp; Window Care by Premier Cleaning Pro
+            </a>{" "}
+            •{" "}
             <Link href="/terms" className="underline hover:text-slate-300">
               Service Terms &amp; Waiver
             </Link>{" "}

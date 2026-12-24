@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowRight,
@@ -89,6 +89,7 @@ export function SnowLoadCalculator() {
   const [snowTypeId, setSnowTypeId] = useState<string>("settled");
   const [roofSqFt, setRoofSqFt] = useState<number>(2200);
   const [benchmarkId, setBenchmarkId] = useState<string>("foothill-canyon");
+  const shouldReduceMotion = useReducedMotion();
 
   const snowType = useMemo(
     () => SNOW_TYPES.find((s) => s.id === snowTypeId) ?? SNOW_TYPES[1],
@@ -213,6 +214,10 @@ export function SnowLoadCalculator() {
               max={84}
               step={2}
               value={depthInches}
+              aria-valuemin={6}
+              aria-valuemax={84}
+              aria-valuenow={depthInches}
+              aria-valuetext={`${depthInches} inches (${result.depthFeet} feet)`}
               onChange={(e) => setDepthInches(Number(e.target.value))}
               className="mt-4 h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-700 accent-sky-400"
             />
@@ -236,6 +241,7 @@ export function SnowLoadCalculator() {
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setSnowTypeId(opt.id)}
                     className={`rounded-xl border p-3.5 text-left transition-all ${
                       active
@@ -305,6 +311,10 @@ export function SnowLoadCalculator() {
                 max={5000}
                 step={200}
                 value={roofSqFt}
+                aria-valuemin={1000}
+                aria-valuemax={5000}
+                aria-valuenow={roofSqFt}
+                aria-valuetext={`${roofSqFt.toLocaleString()} square feet`}
                 onChange={(e) => setRoofSqFt(Number(e.target.value))}
                 className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-700 accent-sky-400"
               />
@@ -340,9 +350,9 @@ export function SnowLoadCalculator() {
 
             <motion.div
               key={result.psf}
-              initial={{ opacity: 0.7, y: 4 }}
+              initial={shouldReduceMotion ? false : { opacity: 0.7, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
               className="mt-4 flex items-baseline gap-2"
             >
               <span className="text-4xl font-black text-white sm:text-5xl">

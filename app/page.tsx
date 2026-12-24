@@ -19,6 +19,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { QuoteCalculator } from "@/components/QuoteCalculator";
+import { LotSizeEstimator } from "@/components/LotSizeEstimator";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { JsonLd } from "@/components/JsonLd";
 import { getLocationsByCorridorZone } from "@/lib/locations";
@@ -206,8 +207,44 @@ export default function HomePage() {
               </div>
             </div>
           </div>
+
+          {/* Above-the-Fold Local Trust Bar */}
+          <div
+            aria-label="Treasure Valley and mountain corridor credentials"
+            className="mt-10 rounded-2xl border border-slate-700/80 bg-slate-900/85 px-4 py-4 sm:px-6 shadow-xl backdrop-blur-sm"
+          >
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 text-xs sm:text-sm">
+              <div className="flex items-center gap-2.5">
+                <MapPin className="h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
+                <span className="font-semibold text-slate-100">
+                  Boise • Meridian • Nampa • Eagle &amp; McCall
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                <span className="font-semibold text-slate-100">
+                  Fully Insured Commercial &amp; Roof Crews
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Camera className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                <span className="font-semibold text-slate-100">
+                  5.0 ★ Verified Photo-Proof Dispatch
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Truck className="h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
+                <span className="font-bold text-amber-300">
+                  24/7 Priority Storm Route Response
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
+
+      {/* COMMERCIAL VS RESIDENTIAL LOT-SIZE QUICK ESTIMATOR */}
+      <LotSizeEstimator />
 
       {/* TRUST STRIP */}
       <section className="border-b border-slate-200 bg-white py-6">
@@ -709,6 +746,45 @@ export default function HomePage() {
                   </Link>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* OFF-SEASON CROSSOVER CALLOUT TO PREMIER CLEANING PRO */}
+      <section
+        aria-labelledby="spring-crossover-heading"
+        className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8"
+      >
+        <div className="rounded-3xl border border-sky-200 bg-gradient-to-r from-sky-50 via-white to-emerald-50 p-7 sm:p-10 shadow-sm">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+            <div className="max-w-2xl space-y-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+                Year-Round Treasure Valley Property Partner
+              </span>
+              <h2
+                id="spring-crossover-heading"
+                className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl"
+              >
+                Need Spring Pressure Washing, De-Icer Salt Washdowns, or Gutter Cleanup?
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                When winter snow melts, leftover road salt, sand, and pine debris can etch concrete
+                and clog gutters. Our sister team at <strong>Premier Cleaning Pro</strong> handles
+                Treasure Valley commercial &amp; residential pressure washing, pure-water window
+                cleaning, gutter flushing, and permanent architectural lighting.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col sm:flex-row gap-3">
+              <a
+                href="https://premiercleaningpro.com/#contact"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-6 py-3.5 text-sm font-extrabold text-white shadow-md hover:bg-slate-800 transition-colors"
+              >
+                <span>Book Spring Wash w/ Premier Cleaning Pro</span>
+                <ArrowRight className="h-4 w-4 text-sky-400" aria-hidden="true" />
+              </a>
             </div>
           </div>
         </div>

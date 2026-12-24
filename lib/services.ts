@@ -3,7 +3,7 @@ export const SITE_CONFIG = {
   legalName: "Idaho Snow Co. LLC",
   domain: "https://www.idahosnowco.com",
   phoneDisplay: "(208) 965-4285",
-  phoneHref: "tel:2089654285",
+  phoneHref: "tel:+12089654285",
   email: "quotes@idahosnowco.com",
   corridorHeadline: "Highway 55 & Boise Basin Corridor: Boise Foothills to McCall & New Meadows",
   dispatchBadge: "24/7 Storm Load & Ice Dam Dispatch",

@@ -99,6 +99,7 @@ export function QuoteCalculator({
   const [waiverAccepted, setWaiverAccepted] = useState<boolean>(false);
   const [waiverError, setWaiverError] = useState<string | null>(null);
 
+  const [calcStep, setCalcStep] = useState<1 | 2 | 3>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<SubmissionSuccess | null>(null);
@@ -347,6 +348,54 @@ export function QuoteCalculator({
               {selectedLocation?.name || lockedLocationName || "Highway 55"}
             </strong>
           </span>
+        </div>
+      </div>
+
+      {/* 3-Step Interactive Progress Header */}
+      <div className="relative z-10 mb-7 rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+        <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-sky-300 mb-2">
+          <span>Step {calcStep} of 3</span>
+          <span className="text-slate-300">
+            {calcStep === 1
+              ? "1. Town & Roof Specs"
+              : calcStep === 2
+              ? "2. Depth & Route Savings"
+              : "3. Lock In Dispatch"}
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-valuenow={calcStep}
+          aria-valuemin={1}
+          aria-valuemax={3}
+          aria-label={`Snow quote step ${calcStep} of 3`}
+          className="h-2 w-full overflow-hidden rounded-full bg-slate-800"
+        >
+          <div
+            className="h-full bg-sky-400 transition-all duration-300"
+            style={{ width: `${(calcStep / 3) * 100}%` }}
+          />
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {[
+            { num: 1 as const, label: "1. Roof Scope" },
+            { num: 2 as const, label: "2. Depth & Options" },
+            { num: 3 as const, label: "3. Contact & Lock" },
+          ].map((s) => (
+            <button
+              key={s.num}
+              type="button"
+              aria-pressed={calcStep === s.num}
+              onClick={() => setCalcStep(s.num)}
+              className={`rounded-lg py-1.5 px-2 text-xs font-bold transition-colors ${
+                calcStep === s.num
+                  ? "bg-sky-500 text-slate-950"
+                  : "bg-slate-950/60 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
         </div>
       </div>
 
