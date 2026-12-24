@@ -41,6 +41,7 @@ const quoteSubmissionSchema = z.object({
         "You must accept the roof-clearing liability waiver to schedule.",
     }),
   }),
+  smsOptIn: z.boolean().optional().default(false),
   name: z.string().trim().min(2, "Please enter your full name.").max(120),
   phone: z
     .string()
@@ -242,6 +243,9 @@ async function sendResendEmail(payload: {
             payload.flexibleRouteDay ? "Yes (-10% Fri–Sun Corridor Run)" : "No"
           }</td></tr>
           <tr><td style="padding: 6px 0; color: #475569;">Waiver Accepted</td><td style="padding: 6px 0;">Yes (${payload.waiverAcceptedAt})</td></tr>
+          <tr><td style="padding: 6px 0; color: #475569;">SMS Opt-In</td><td style="padding: 6px 0;">${
+            payload.parsed.smsOptIn ? "Yes (opted in)" : "No (not opted in)"
+          }</td></tr>
           <tr><td style="padding: 6px 0; color: #475569;">Roof Specs</td><td style="padding: 6px 0;">${payload.parsed.roofSize} | ${payload.parsed.roofMaterial} | ${payload.parsed.roofPitch} | ${payload.parsed.snowDepth}</td></tr>
           <tr><td style="padding: 6px 0; color: #475569;">Add-ons</td><td style="padding: 6px 0;">${addonsList}</td></tr>
           <tr><td style="padding: 6px 0; color: #475569;">Photo</td><td style="padding: 6px 0;">${
@@ -292,7 +296,11 @@ async function sendResendEmail(payload: {
           <p>Thanks for booking with <strong>Idaho Snow Co.</strong> Your roof snow clearing request for <strong>${payload.parsed.propertyAddress}</strong> (${payload.locationName}) is confirmed with reference <strong>${payload.referenceId}</strong>.</p>
           <p><strong>Estimated Range:</strong> ${estimateString}${payload.flexibleRouteDay ? " (includes -10% Route-Day Discount)" : ""}<br/>
           <strong>Timing:</strong> ${payload.parsed.urgency || payload.parsed.preferredTiming}</p>
-          <p>Our Highway 55 dispatch coordinator will text/call you to confirm your crew arrival window. You&apos;ll receive timestamped before-and-after roof photos and a Stripe invoice upon completion.</p>
+          <p>${
+            payload.parsed.smsOptIn
+              ? "Our Highway 55 dispatch coordinator will text or call you to confirm your crew arrival window."
+              : "Our Highway 55 dispatch coordinator will call or email you (and text you if you opted in) to confirm your crew arrival window."
+          } You&apos;ll receive timestamped before-and-after roof photos and a Stripe invoice upon completion.</p>
           <p style="margin-top: 16px;">Need urgent leak help? Call or text <strong>(208) 965-4285</strong>.</p>
         </div>
       </div>
@@ -411,6 +419,7 @@ async function forwardToCrmWebhook(payload: {
       flexible_route_day: payload.flexibleRouteDay,
       waiver_accepted: true,
       waiver_accepted_at: payload.waiverAcceptedAt,
+      sms_opt_in: payload.parsed.smsOptIn === true,
       photo_url: payload.photoUrl,
       source_url: payload.sourceUrl,
       notes: payload.parsed.notes || null,
