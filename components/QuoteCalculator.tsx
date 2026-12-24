@@ -98,6 +98,7 @@ export function QuoteCalculator({
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [waiverAccepted, setWaiverAccepted] = useState<boolean>(false);
   const [waiverError, setWaiverError] = useState<string | null>(null);
+  const [smsOptIn, setSmsOptIn] = useState<boolean>(false);
 
   const [calcStep, setCalcStep] = useState<1 | 2 | 3>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -252,6 +253,7 @@ export function QuoteCalculator({
           addons,
           flexibleRouteDay: quote.flexibleRouteDayApplied,
           waiverAccepted: true,
+          smsOptIn,
           name,
           phone,
           email,
@@ -1066,6 +1068,38 @@ export function QuoteCalculator({
                       {waiverError}
                     </p>
                   ) : null}
+                </div>
+
+                {/* Optional A2P 10DLC SMS Opt-In Consent */}
+                <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                  <label
+                    htmlFor={`${id}-sms-opt-in`}
+                    className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-slate-300"
+                  >
+                    <input
+                      id={`${id}-sms-opt-in`}
+                      name="smsOptIn"
+                      type="checkbox"
+                      checked={smsOptIn}
+                      onChange={(e) => setSmsOptIn(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-600 bg-slate-900 text-sky-500 accent-sky-500"
+                    />
+                    <span>
+                      Yes, text me quote updates, scheduling, and crew arrival
+                      alerts from Idaho Snow Co. (optional). Msg &amp; data
+                      rates may apply. Msg frequency varies. Reply STOP to opt
+                      out, HELP for help. Consent is not a condition of service.{" "}
+                      <Link
+                        href="/terms"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-sky-400 underline hover:text-sky-300"
+                      >
+                        View our Service Terms &amp; Optional SMS Terms
+                      </Link>
+                      .
+                    </span>
+                  </label>
                 </div>
 
                 <button

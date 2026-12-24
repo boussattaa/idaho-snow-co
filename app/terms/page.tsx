@@ -66,7 +66,7 @@ const WAIVER_CLAUSES = [
   {
     number: "06",
     title: "Property Access, Photo Proof & Payment Terms",
-    body: "Driveways and safe foot access paths must be reasonably plowed or reachable upon crew arrival; steep unplowed approaches may require rescheduling or walk-in staging. For remote and out-of-town owners, completion is verified via timestamped before-and-after roof photos sent by text or email, paired with a Stripe invoice due upon receipt.",
+    body: "Driveways and safe foot access paths must be reasonably plowed or reachable upon crew arrival; steep unplowed approaches may require rescheduling or walk-in staging. For remote and out-of-town owners, completion is verified via timestamped before-and-after roof photos sent by email (and by text if you opted in to SMS updates), paired with a Stripe invoice due upon receipt.",
   },
 ];
 
@@ -106,7 +106,12 @@ export default function TermsAndWaiverPage() {
               By submitting a quote booking or authorizing dispatch for any
               Idaho Snow Co. crew, you confirm that you are the property owner
               or authorized agent and agree to the six safety, disclosure, and
-              liability provisions below.
+              liability provisions below.{" "}
+              <strong>
+                Accepting these service terms does not opt you into SMS text
+                messages; SMS consent is strictly optional and handled
+                separately below.
+              </strong>
             </p>
           </div>
         </div>
@@ -131,6 +136,58 @@ export default function TermsAndWaiverPage() {
             </section>
           ))}
         </div>
+
+        {/* Optional SMS & Mobile Messaging Terms */}
+        <section
+          id="sms-terms"
+          className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+        >
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-xs font-black text-sky-700">
+              SMS
+            </span>
+            <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+              Optional SMS &amp; Mobile Messaging Terms
+            </h2>
+          </div>
+          <div className="mt-3 space-y-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p>
+              SMS messaging from {SITE_CONFIG.businessName} is{" "}
+              <strong>strictly optional</strong> and is never required to access
+              our website, request a quote, schedule a crew, or purchase any
+              service.
+            </p>
+            <p>
+              <strong>Opt-In &amp; Consent:</strong> You only receive SMS
+              messages (such as quote updates, scheduling confirmations, and
+              crew arrival alerts) if you voluntarily check the separate,
+              optional, unchecked SMS opt-in checkbox on our forms, or if you
+              directly initiate a text message with us or reply{" "}
+              <strong>START</strong>. Submitting a quote form or providing your
+              phone number without checking the SMS box does not opt you in.
+            </p>
+            <p>
+              <strong>Frequency, Rates &amp; Opt-Out:</strong> Msg frequency
+              varies. Msg &amp; data rates may apply. Reply{" "}
+              <strong>STOP</strong> to opt out at any time, or{" "}
+              <strong>HELP</strong> for help (or call{" "}
+              <a
+                href={SITE_CONFIG.phoneHref}
+                className="font-semibold text-sky-700 underline hover:text-sky-600"
+              >
+                {SITE_CONFIG.phoneDisplay}
+              </a>
+              ). Mobile carriers are not liable for delayed or undelivered
+              messages.
+            </p>
+            <p className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 text-slate-700">
+              <strong>Mobile Privacy Protection:</strong> No mobile information
+              (including phone numbers) or text messaging originator opt-in data
+              and consent will be shared with third parties or affiliates for
+              marketing or promotional purposes.
+            </p>
+          </div>
+        </section>
 
         <div className="rounded-3xl border border-slate-800 bg-[#0F172A] p-7 text-white shadow-xl sm:p-8">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
