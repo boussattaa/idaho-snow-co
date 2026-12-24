@@ -5,6 +5,7 @@ import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { MobileStickyBar } from "@/components/MobileStickyBar";
+import { AttributionTracker } from "@/components/AttributionTracker";
 import { JsonLd } from "@/components/JsonLd";
 import { LOCATIONS } from "@/lib/locations";
 import { buildOgImageUrl, buildOgImages } from "@/lib/seo";
@@ -198,6 +199,7 @@ export default function RootLayout({
           </Script>
         ) : null}
         <JsonLd data={localBusinessSchema} />
+        <AttributionTracker />
         <Navbar />
         <main>{children}</main>
         <Footer />

@@ -1,13 +1,16 @@
 /**
- * Configurable site-wide announcement / storm dispatch banner settings.
+ * Configurable site-wide announcement / commercial route capacity & storm dispatch banner settings.
  * Override via NEXT_PUBLIC_STORM_BANNER_ENABLED ("true" | "false") and
  * NEXT_PUBLIC_STORM_BANNER_TEXT in Vercel environment variables without redeploying code.
  */
 export const STORM_BANNER_CONFIG = {
   enabled: process.env.NEXT_PUBLIC_STORM_BANNER_ENABLED !== "false",
+  liveStatusLabel: "Live Route Slots Open",
   text:
     process.env.NEXT_PUBLIC_STORM_BANNER_TEXT ||
-    "❄️ Winter Storm Dispatch Active: Booking McCall, Donnelly & Cascade Crews This Week — Lock In Your Slot",
-  ctaLabel: "Lock In Slot",
-  ctaHref: "/quote",
+    "Priority commercial snow slots open for Treasure Valley — reserve HOA, retail & medical lot capacity before winter routes fill",
+  ctaLabel: "Estimate Lot Rate",
+  ctaHref: "/#lot-estimator",
+  secondaryCtaLabel: "HOA & Commercial",
+  secondaryCtaHref: "/property-managers",
 } as const;
