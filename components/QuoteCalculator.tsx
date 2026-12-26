@@ -27,6 +27,11 @@ import {
   trackQuoteSubmitted,
 } from "@/lib/analytics";
 import {
+  isAllowedLeadPhotoSelection,
+  LEAD_PHOTO_ACCEPT,
+  LEAD_PHOTO_TYPE_ERROR,
+} from "@/lib/lead-photos";
+import {
   calculateSnowQuote,
   formatCurrency,
   QUOTE_ADDONS,
@@ -204,8 +209,9 @@ export function QuoteCalculator({
       return;
     }
 
-    if (!file.type.startsWith("image/")) {
-      setPhotoError("Please select an image file (JPG, PNG, or HEIC/WEBP).");
+    if (!isAllowedLeadPhotoSelection(file)) {
+      setPhotoError(LEAD_PHOTO_TYPE_ERROR);
+      event.target.value = "";
       return;
     }
 
@@ -992,7 +998,7 @@ export function QuoteCalculator({
                       </span>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept={LEAD_PHOTO_ACCEPT}
                         onChange={handlePhotoUpload}
                         className="sr-only"
                       />

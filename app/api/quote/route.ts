@@ -12,6 +12,16 @@ import {
 } from "@/lib/pricing";
 import { getLocationBySlug } from "@/lib/locations";
 import { SITE_CONFIG } from "@/lib/services";
+import {
+  LEAD_PHOTO_TYPE_ERROR,
+  validateLeadPhotoDataUrl,
+  type ValidatedLeadPhoto,
+} from "@/lib/lead-photos";
+import {
+  buildCustomerEmailHtml,
+  buildDispatchEmailHtml,
+} from "@/lib/quote-email";
+import { toSafeHttpUrl } from "@/lib/html";
 
 const quoteSubmissionSchema = z.object({
   locationSlug: z.string().min(2, "Please select a service location."),
@@ -90,28 +100,22 @@ function getSupabaseServerClient(): SupabaseClient | null {
 async function uploadPhotoToStorage(
   supabase: SupabaseClient | null,
   referenceId: string,
-  photoName?: string | null,
-  photoDataUrl?: string | null
+  photo: ValidatedLeadPhoto | null,
+  photoName?: string | null
 ): Promise<string | null> {
-  if (!supabase || !photoDataUrl) return null;
+  if (!supabase || !photo) return null;
 
-  const match = photoDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-  if (!match) return null;
-
-  const mimeType = match[1];
-  const base64Data = match[2];
-  const extension = mimeType.split("/")[1]?.replace(/[^a-zA-Z0-9]/g, "") || "jpg";
-  const safeBaseName = (photoName || `roof.${extension}`)
+  const safeBaseName = (photoName || `roof.${photo.extension}`)
     .replace(/[^a-zA-Z0-9._-]/g, "-")
     .slice(-48);
-  const objectPath = `leads/${referenceId}-${Date.now()}-${safeBaseName}`;
+  const objectPath = `leads/${referenceId}-${Date.now()}-${safeBaseName || `roof.${photo.extension}`}`;
 
   try {
-    const buffer = Buffer.from(base64Data, "base64");
+    const buffer = Buffer.from(photo.bytes);
     const { error } = await supabase.storage
       .from("snow-lead-photos")
       .upload(objectPath, buffer, {
-        contentType: mimeType,
+        contentType: photo.mimeType,
         upsert: false,
       });
 
@@ -124,7 +128,7 @@ async function uploadPhotoToStorage(
       .from("snow-lead-photos")
       .getPublicUrl(objectPath);
 
-    return publicUrlData.publicUrl || null;
+    return toSafeHttpUrl(publicUrlData.publicUrl);
   } catch (err) {
     console.warn("[IdahoSnowCo] Storage upload exception:", err);
     return null;
@@ -140,6 +144,7 @@ async function storeInSupabase(
     quoteLow: number;
     quoteHigh: number;
     photoUrl: string | null;
+    photoDataUrl: string | null;
     flexibleRouteDay: boolean;
     waiverAcceptedAt: string;
   }
@@ -165,7 +170,7 @@ async function storeInSupabase(
     estimated_low: payload.quoteLow,
     estimated_high: payload.quoteHigh,
     photo_name: payload.parsed.photoName || null,
-    photo_data_url: payload.photoUrl ? null : payload.parsed.photoDataUrl || null,
+    photo_data_url: payload.photoUrl ? null : payload.photoDataUrl,
     notes: payload.parsed.notes || null,
     status: "new",
     source: payload.parsed.sourceUrl || "website-quote-calculator",
@@ -224,44 +229,29 @@ async function sendResendEmail(payload: {
       ? payload.parsed.addons.join(", ")
       : "None selected";
 
-  const dispatchHtml = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 620px; margin: 0 auto; color: #0F172A;">
-      <div style="background: #0F172A; color: #F8FAFC; padding: 20px 24px; border-radius: 12px 12px 0 0;">
-        <p style="margin: 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #38BDF8;">Idaho Snow Co. Dispatch Alert</p>
-        <h1 style="margin: 6px 0 0; font-size: 20px;">New Quote Locked: ${estimateString}</h1>
-      </div>
-      <div style="border: 1px solid #E2E8F0; border-top: none; padding: 24px; border-radius: 0 0 12px 12px; background: #FFFFFF;">
-        <p style="margin-top: 0;"><strong>Reference:</strong> ${payload.referenceId}</p>
-        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-          <tr><td style="padding: 6px 0; color: #475569;">Customer</td><td style="padding: 6px 0;"><strong>${payload.parsed.name}</strong></td></tr>
-          <tr><td style="padding: 6px 0; color: #475569;">Phone</td><td style="padding: 6px 0;"><strong>${payload.parsed.phone}</strong></td></tr>
-          <tr><td style="padding: 6px 0; color: #475569;">Email</td><td style="padding: 6px 0;">${payload.parsed.email}</td></tr>
-          <tr><td style="padding: 6px 0; color: #475569;">Area</td><td style="padding: 6px 0;"><strong>${payload.locationName}</strong></td></tr>
-          <tr><td style="padding: 6px 0; color: #475569;">Address</td><td style="padding: 6px 0;">${payload.parsed.propertyAddress}</td></tr>
-          <tr><td style="padding: 6px 0; color: #475569;">Timing / Urgency</td><td style="padding: 6px 0;">${payload.parsed.urgency || payload.parsed.preferredTiming}</td></tr>
-          <tr><td style="padding: 6px 0; color: #475569;">Route-Day Discount</td><td style="padding: 6px 0;">${
-            payload.flexibleRouteDay ? "Yes (-10% Fri–Sun Corridor Run)" : "No"
-          }</td></tr>
-          <tr><td style="padding: 6px 0; color: #475569;">Waiver Accepted</td><td style="padding: 6px 0;">Yes (${payload.waiverAcceptedAt})</td></tr>
-          <tr><td style="padding: 6px 0; color: #475569;">SMS Opt-In</td><td style="padding: 6px 0;">${
-            payload.parsed.smsOptIn ? "Yes (opted in)" : "No (not opted in)"
-          }</td></tr>
-          <tr><td style="padding: 6px 0; color: #475569;">Roof Specs</td><td style="padding: 6px 0;">${payload.parsed.roofSize} | ${payload.parsed.roofMaterial} | ${payload.parsed.roofPitch} | ${payload.parsed.snowDepth}</td></tr>
-          <tr><td style="padding: 6px 0; color: #475569;">Add-ons</td><td style="padding: 6px 0;">${addonsList}</td></tr>
-          <tr><td style="padding: 6px 0; color: #475569;">Photo</td><td style="padding: 6px 0;">${
-            payload.photoUrl
-              ? `<a href="${payload.photoUrl}">View Uploaded Photo</a>`
-              : payload.parsed.photoName || "None"
-          }</td></tr>
-        </table>
-        ${
-          payload.parsed.notes
-            ? `<p style="margin-top: 16px; padding: 12px; background: #F8FAFC; border-radius: 8px; font-size: 14px;"><strong>Notes:</strong> ${payload.parsed.notes}</p>`
-            : ""
-        }
-      </div>
-    </div>
-  `;
+  const emailFields = {
+    referenceId: payload.referenceId,
+    name: payload.parsed.name,
+    phone: payload.parsed.phone,
+    email: payload.parsed.email,
+    locationName: payload.locationName,
+    propertyAddress: payload.parsed.propertyAddress,
+    timing: payload.parsed.urgency || payload.parsed.preferredTiming,
+    flexibleRouteDay: payload.flexibleRouteDay,
+    waiverAcceptedAt: payload.waiverAcceptedAt,
+    smsOptIn: payload.parsed.smsOptIn === true,
+    roofSize: payload.parsed.roofSize,
+    roofMaterial: payload.parsed.roofMaterial,
+    roofPitch: payload.parsed.roofPitch,
+    snowDepth: payload.parsed.snowDepth,
+    addonsList,
+    photoUrl: payload.photoUrl,
+    photoName: payload.parsed.photoName || null,
+    notes: payload.parsed.notes || null,
+    estimateString,
+  };
+
+  const dispatchHtml = buildDispatchEmailHtml(emailFields);
 
   const dispatchRes = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -285,26 +275,7 @@ async function sendResendEmail(payload: {
 
   // Also send an instant confirmation receipt directly to the property owner if their email differs
   if (payload.parsed.email.toLowerCase() !== toEmail.toLowerCase()) {
-    const customerHtml = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 620px; margin: 0 auto; color: #0F172A;">
-        <div style="background: #0F172A; color: #F8FAFC; padding: 20px 24px; border-radius: 12px 12px 0 0;">
-          <p style="margin: 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #38BDF8;">Idaho Snow Co.</p>
-          <h1 style="margin: 6px 0 0; font-size: 20px;">Your Quote Is Locked: ${estimateString}</h1>
-        </div>
-        <div style="border: 1px solid #E2E8F0; border-top: none; padding: 24px; border-radius: 0 0 12px 12px; background: #FFFFFF;">
-          <p>Hi ${payload.parsed.name},</p>
-          <p>Thanks for booking with <strong>Idaho Snow Co.</strong> Your roof snow clearing request for <strong>${payload.parsed.propertyAddress}</strong> (${payload.locationName}) is confirmed with reference <strong>${payload.referenceId}</strong>.</p>
-          <p><strong>Estimated Range:</strong> ${estimateString}${payload.flexibleRouteDay ? " (includes -10% Route-Day Discount)" : ""}<br/>
-          <strong>Timing:</strong> ${payload.parsed.urgency || payload.parsed.preferredTiming}</p>
-          <p>${
-            payload.parsed.smsOptIn
-              ? "Our Highway 55 dispatch coordinator will text or call you to confirm your crew arrival window."
-              : "Our Highway 55 dispatch coordinator will call or email you (and text you if you opted in) to confirm your crew arrival window."
-          } You&apos;ll receive timestamped before-and-after roof photos and a Stripe invoice upon completion.</p>
-          <p style="margin-top: 16px;">Need urgent leak help? Call or text <strong>(208) 965-4285</strong>.</p>
-        </div>
-      </div>
-    `;
+    const customerHtml = buildCustomerEmailHtml(emailFields);
 
     const customerRes = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -346,13 +317,14 @@ async function sendTwilioSms(payload: {
   if (!sid || !token || !from) return;
 
   const estimateString = `${formatCurrency(payload.quoteLow)}-${formatCurrency(payload.quoteHigh)}`;
+  const safePhotoUrl = toSafeHttpUrl(payload.photoUrl);
   const body = [
     `[IDAHO SNOW CO LEAD] (${payload.referenceId})`,
     `${payload.parsed.name} | ${payload.parsed.phone}`,
     `${payload.locationName}: ${payload.parsed.propertyAddress}`,
     `Est: ${estimateString}${payload.flexibleRouteDay ? " (-10% Route-Day)" : ""} | ${payload.parsed.snowDepth} | ${payload.parsed.urgency || payload.parsed.preferredTiming}`,
     `Waiver Accepted: Yes (${payload.waiverAcceptedAt})`,
-    payload.photoUrl ? `Photo: ${payload.photoUrl}` : null,
+    safePhotoUrl ? `Photo: ${safePhotoUrl}` : null,
   ]
     .filter(Boolean)
     .join("\n");
@@ -461,14 +433,36 @@ export async function POST(request: NextRequest) {
     const flexibleRouteDay = calculated.flexibleRouteDayApplied;
     const waiverAcceptedAt = new Date().toISOString();
 
+    let validatedPhoto: ValidatedLeadPhoto | null = null;
+    if (parsed.photoDataUrl) {
+      const photoValidation = validateLeadPhotoDataUrl(
+        parsed.photoDataUrl,
+        parsed.photoName
+      );
+      if (!photoValidation.ok) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: photoValidation.error || LEAD_PHOTO_TYPE_ERROR,
+          },
+          { status: 400 }
+        );
+      }
+      validatedPhoto = photoValidation.photo;
+    }
+
     const referenceId = generateReferenceId();
     const supabase = getSupabaseServerClient();
     const photoUrl = await uploadPhotoToStorage(
       supabase,
       referenceId,
-      parsed.photoName,
-      parsed.photoDataUrl
+      validatedPhoto,
+      parsed.photoName
     );
+    const storedPhotoDataUrl =
+      !photoUrl && validatedPhoto
+        ? `data:${validatedPhoto.mimeType};base64,${Buffer.from(validatedPhoto.bytes).toString("base64")}`
+        : null;
 
     const dbResult = await storeInSupabase(supabase, {
       referenceId,
@@ -477,6 +471,7 @@ export async function POST(request: NextRequest) {
       quoteLow: calculated.low,
       quoteHigh: calculated.high,
       photoUrl,
+      photoDataUrl: storedPhotoDataUrl,
       flexibleRouteDay,
       waiverAcceptedAt,
     });
