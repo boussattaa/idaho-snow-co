@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Building2, CheckCircle2, Loader2, Phone } from "lucide-react";
 import { trackPhoneClick, trackQuoteSubmitted } from "@/lib/analytics";
+import { getAttribution, getSourceUrlWithAttribution } from "@/lib/attribution";
 import { SITE_CONFIG } from "@/lib/services";
 
 const PORTFOLIO_COUNT_OPTIONS = [
@@ -72,17 +73,19 @@ export function PropertyManagerForm() {
           addons: ["seasonal-cabin-monitoring", "priority-24hr-dispatch"],
           flexibleRouteDay: false,
           waiverAccepted: true,
-          smsOptIn,
+          smsOptIn: smsOptIn === true,
+          sms_opt_in: smsOptIn === true,
+          portfolioCount,
           name: companyOrName,
           phone,
           email,
           propertyAddress: subdivisionOrAddress,
           preferredTiming: "Seasonal Partner Agreement / Multi-Property Dispatch",
           urgency: "property-manager-partner",
-          sourceUrl:
-            typeof window !== "undefined"
-              ? window.location.href
-              : `${SITE_CONFIG.domain}/property-managers`,
+          sourceUrl: getSourceUrlWithAttribution(
+            `${SITE_CONFIG.domain}/property-managers`
+          ),
+          attribution: getAttribution(),
           notes: compiledNotes,
         }),
       });

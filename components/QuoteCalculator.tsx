@@ -26,6 +26,7 @@ import {
   trackQuoteCalculated,
   trackQuoteSubmitted,
 } from "@/lib/analytics";
+import { getAttribution, getSourceUrlWithAttribution } from "@/lib/attribution";
 import {
   isAllowedLeadPhotoSelection,
   LEAD_PHOTO_ACCEPT,
@@ -259,15 +260,16 @@ export function QuoteCalculator({
           addons,
           flexibleRouteDay: quote.flexibleRouteDayApplied,
           waiverAccepted: true,
-          smsOptIn,
+          smsOptIn: smsOptIn === true,
+          sms_opt_in: smsOptIn === true,
           name,
           phone,
           email,
           propertyAddress,
           preferredTiming,
           urgency: preferredTiming,
-          sourceUrl:
-            typeof window !== "undefined" ? window.location.href : undefined,
+          sourceUrl: getSourceUrlWithAttribution(`${SITE_CONFIG.domain}/quote`),
+          attribution: getAttribution(),
           notes: notes.trim() ? notes.trim() : null,
           photoName,
           photoDataUrl,

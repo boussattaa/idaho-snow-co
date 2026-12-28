@@ -22,6 +22,12 @@ import {
   buildDispatchEmailHtml,
 } from "@/lib/quote-email";
 import { toSafeHttpUrl } from "@/lib/html";
+import {
+  buildIdahoSnowCrmPayload,
+  isAllowedCrmUrl,
+  resolveCrmWebhookSecret,
+  resolveCrmWebhookUrl,
+} from "@/lib/crmPayload";
 
 const quoteSubmissionSchema = z.object({
   locationSlug: z.string().min(2, "Please select a service location."),
@@ -52,6 +58,9 @@ const quoteSubmissionSchema = z.object({
     }),
   }),
   smsOptIn: z.boolean().optional().default(false),
+  sms_opt_in: z.boolean().optional(),
+  portfolioCount: z.string().trim().max(120).optional().nullable(),
+  attribution: z.record(z.string(), z.unknown()).optional(),
   name: z.string().trim().min(2, "Please enter your full name.").max(120),
   phone: z
     .string()
@@ -70,7 +79,7 @@ const quoteSubmissionSchema = z.object({
     .min(2, "Please choose your preferred service timing.")
     .max(120),
   urgency: z.string().trim().max(120).optional().nullable(),
-  sourceUrl: z.string().trim().max(300).optional().nullable(),
+  sourceUrl: z.string().trim().max(600).optional().nullable(),
   photoName: z.string().max(180).optional().nullable(),
   photoDataUrl: z.string().max(3_500_000).optional().nullable(),
   notes: z.string().max(1600).optional().nullable(),
@@ -211,6 +220,7 @@ async function sendResendEmail(payload: {
   photoUrl: string | null;
   flexibleRouteDay: boolean;
   waiverAcceptedAt: string;
+  skipCustomerEmail?: boolean;
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -239,7 +249,7 @@ async function sendResendEmail(payload: {
     timing: payload.parsed.urgency || payload.parsed.preferredTiming,
     flexibleRouteDay: payload.flexibleRouteDay,
     waiverAcceptedAt: payload.waiverAcceptedAt,
-    smsOptIn: payload.parsed.smsOptIn === true,
+    smsOptIn: payload.parsed.smsOptIn === true || payload.parsed.sms_opt_in === true,
     roofSize: payload.parsed.roofSize,
     roofMaterial: payload.parsed.roofMaterial,
     roofPitch: payload.parsed.roofPitch,
@@ -266,6 +276,7 @@ async function sendResendEmail(payload: {
       subject: `[${payload.referenceId}] ${payload.locationName} Snow Quote (${estimateString}) — ${payload.parsed.name}`,
       html: dispatchHtml,
     }),
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!dispatchRes.ok) {
@@ -273,8 +284,8 @@ async function sendResendEmail(payload: {
     console.error("[IdahoSnowCo] Resend dispatch email error:", dispatchRes.status, errText);
   }
 
-  // Also send an instant confirmation receipt directly to the property owner if their email differs
-  if (payload.parsed.email.toLowerCase() !== toEmail.toLowerCase()) {
+  // Send customer confirmation receipt only when CRM Speed-to-Lead did not already handle it
+  if (!payload.skipCustomerEmail && payload.parsed.email.toLowerCase() !== toEmail.toLowerCase()) {
     const customerHtml = buildCustomerEmailHtml(emailFields);
 
     const customerRes = await fetch("https://api.resend.com/emails", {
@@ -290,6 +301,7 @@ async function sendResendEmail(payload: {
         subject: `Quote Confirmed (${payload.referenceId}): ${estimateString} — Idaho Snow Co.`,
         html: customerHtml,
       }),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!customerRes.ok) {
@@ -357,46 +369,75 @@ async function forwardToCrmWebhook(payload: {
   sourceUrl: string;
   flexibleRouteDay: boolean;
   waiverAcceptedAt: string;
-}): Promise<void> {
-  const webhookUrl =
-    process.env.CRM_WEBHOOK_URL ||
-    "https://crm.premiercleaningpro.com/api/webhooks/idaho-snow-co";
-  if (!webhookUrl) return;
+}): Promise<boolean> {
+  const webhookUrl = resolveCrmWebhookUrl();
+  if (!isAllowedCrmUrl(webhookUrl)) {
+    console.error("[IdahoSnowCo] Invalid CRM webhook URL (must be https or localhost http)");
+    return false;
+  }
 
-  const webhookSecret = process.env.CRM_WEBHOOK_SECRET || "";
+  const webhookSecret = resolveCrmWebhookSecret();
+  if (!webhookSecret) {
+    console.warn("[IdahoSnowCo] CRM webhook secret not configured; skipping CRM forward.");
+    return false;
+  }
+
   const urgencyValue = payload.parsed.urgency || payload.parsed.preferredTiming;
+  const smsOptIn = payload.parsed.smsOptIn === true || payload.parsed.sms_opt_in === true;
 
-  await fetch(webhookUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(webhookSecret ? { "x-webhook-secret": webhookSecret } : {}),
-    },
-    body: JSON.stringify({
-      reference_id: payload.referenceId,
+  const body = buildIdahoSnowCrmPayload(
+    {
+      referenceId: payload.referenceId,
       name: payload.parsed.name,
       phone: payload.parsed.phone,
       email: payload.parsed.email,
       address: payload.parsed.propertyAddress,
       city: payload.locationName,
-      travel_zone: payload.travelZoneName,
-      roof_size: payload.parsed.roofSize,
-      roof_material: payload.parsed.roofMaterial,
-      roof_pitch: payload.parsed.roofPitch,
-      snow_depth: payload.parsed.snowDepth,
+      travelZone: payload.travelZoneName,
+      roofSize: payload.parsed.roofSize,
+      roofMaterial: payload.parsed.roofMaterial,
+      roofPitch: payload.parsed.roofPitch,
+      snowDepth: payload.parsed.snowDepth,
       addons: payload.parsed.addons,
-      estimated_low: payload.quoteLow,
-      estimated_high: payload.quoteHigh,
+      estimatedLow: payload.quoteLow,
+      estimatedHigh: payload.quoteHigh,
       urgency: urgencyValue,
-      flexible_route_day: payload.flexibleRouteDay,
-      waiver_accepted: true,
-      waiver_accepted_at: payload.waiverAcceptedAt,
-      sms_opt_in: payload.parsed.smsOptIn === true,
-      photo_url: payload.photoUrl,
-      source_url: payload.sourceUrl,
+      preferredTiming: payload.parsed.preferredTiming,
+      flexibleRouteDay: payload.flexibleRouteDay,
+      waiverAccepted: true,
+      waiverAcceptedAt: payload.waiverAcceptedAt,
+      smsOptIn,
+      photoUrl: payload.photoUrl,
+      sourceUrl: payload.sourceUrl,
       notes: payload.parsed.notes || null,
-    }),
-  });
+      portfolioCount: payload.parsed.portfolioCount || null,
+      attribution: payload.parsed.attribution,
+    },
+    webhookUrl
+  );
+
+  try {
+    const res = await fetch(webhookUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-webhook-secret": webhookSecret,
+      },
+      body: JSON.stringify(body),
+      redirect: "error",
+      signal: AbortSignal.timeout(15_000),
+    });
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      console.error("[IdahoSnowCo] CRM webhook rejected lead:", res.status, text.slice(0, 300));
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[IdahoSnowCo] CRM webhook request failed:", err);
+    return false;
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -485,14 +526,16 @@ export async function POST(request: NextRequest) {
       request.headers.get("referer") ||
       `${SITE_CONFIG.domain}/quote`;
 
-    await Promise.allSettled([
-      sendResendEmail({
+    const [crmOutcome] = await Promise.allSettled([
+      forwardToCrmWebhook({
         referenceId,
         parsed,
         locationName,
+        travelZoneName: calculated.travelZone.name,
         quoteLow: calculated.low,
         quoteHigh: calculated.high,
         photoUrl,
+        sourceUrl,
         flexibleRouteDay,
         waiverAcceptedAt,
       }),
@@ -506,19 +549,21 @@ export async function POST(request: NextRequest) {
         flexibleRouteDay,
         waiverAcceptedAt,
       }),
-      forwardToCrmWebhook({
-        referenceId,
-        parsed,
-        locationName,
-        travelZoneName: calculated.travelZone.name,
-        quoteLow: calculated.low,
-        quoteHigh: calculated.high,
-        photoUrl,
-        sourceUrl,
-        flexibleRouteDay,
-        waiverAcceptedAt,
-      }),
     ]);
+
+    const crmOk = crmOutcome.status === "fulfilled" && crmOutcome.value === true;
+
+    await sendResendEmail({
+      referenceId,
+      parsed,
+      locationName,
+      quoteLow: calculated.low,
+      quoteHigh: calculated.high,
+      photoUrl,
+      flexibleRouteDay,
+      waiverAcceptedAt,
+      skipCustomerEmail: crmOk,
+    }).catch((err) => console.error("[IdahoSnowCo] Resend email error:", err));
 
     return NextResponse.json({
       success: true,

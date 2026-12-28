@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  buildIdahoSnowCrmPayload,
+  isAllowedCrmUrl,
+  resolveCrmWebhookSecret,
+  resolveCrmWebhookUrl,
+  type IdahoSnowCrmInput,
+} from "./crmPayload";
+
+const baseInput: IdahoSnowCrmInput = {
+  referenceId: "ISC-261234",
+  name: "Val Winter",
+  phone: "(208) 555-0199",
+  email: "val@example.com",
+  address: "101 Pine Rd, McCall, ID",
+  city: "McCall",
+  travelZone: "Zone A",
+  roofSize: "1500-2500",
+  roofMaterial: "standing-seam-metal",
+  roofPitch: "steep-a-frame",
+  snowDepth: "2-4-ft",
+  addons: ["ice-dam-removal"],
+  estimatedLow: 1100,
+  estimatedHigh: 1450,
+  urgency: "Priority 24-Hour Emergency Dispatch",
+  preferredTiming: "Priority 24-Hour Emergency Dispatch",
+  flexibleRouteDay: false,
+  waiverAccepted: true,
+  waiverAcceptedAt: "2026-12-28T19:00:00.000Z",
+  smsOptIn: false,
+  photoUrl: "https://example.supabase.co/storage/v1/object/public/snow-lead-photos/roof.jpg",
+  sourceUrl: "https://idahosnowco.com/quote?utm_source=google",
+  notes: "Steep metal cabin roof",
+  attribution: { utm_source: "google" },
+};
+
+describe("idaho-snow-co CRM payload builder", () => {
+  it("preserves strict sms_opt_in=false in both brand-intake and legacy webhook formats", () => {
+    const brandPayload = buildIdahoSnowCrmPayload(
+      baseInput,
+      "https://crm.premiercleaningpro.com/api/webhooks/brand-intake"
+    );
+    assert.equal(brandPayload.brand, "idaho-snow-co");
+    assert.equal(brandPayload.lead_source, "idahosnowco.com/quote");
+    assert.equal(brandPayload.sms_opt_in, false);
+    assert.equal(brandPayload.estimated_value, 1275);
+    const brandMeta = brandPayload.metadata as Record<string, unknown>;
+    assert.equal(brandMeta.sms_opt_in, false);
+    assert.equal(brandMeta.roof_material, "standing-seam-metal");
+    assert.equal(brandMeta.waiver_accepted, true);
+    assert.deepEqual(brandMeta.photo_urls, [baseInput.photoUrl]);
+
+    const legacyPayload = buildIdahoSnowCrmPayload(
+      baseInput,
+      "https://crm.premiercleaningpro.com/api/webhooks/idaho-snow-co"
+    );
+    assert.equal(legacyPayload.brand, "idaho-snow-co");
+    assert.equal(legacyPayload.sms_opt_in, false);
+    assert.equal(legacyPayload.estimated_value, 1275);
+  });
+
+  it("sets sms_opt_in=true when opted in and flags property-manager lead_source", () => {
+    const payload = buildIdahoSnowCrmPayload(
+      {
+        ...baseInput,
+        smsOptIn: true,
+        urgency: "property-manager-partner",
+        portfolioCount: "6 – 15 Vacation Properties",
+      },
+      "https://crm.premiercleaningpro.com/api/webhooks/brand-intake"
+    );
+    assert.equal(payload.sms_opt_in, true);
+    assert.equal(payload.lead_source, "idahosnowco.com/property-manager");
+    const meta = payload.metadata as Record<string, unknown>;
+    assert.equal(meta.portfolio_count, "6 – 15 Vacation Properties");
+  });
+
+  it("resolves webhook URL and secrets safely", () => {
+    assert.equal(isAllowedCrmUrl("https://crm.premiercleaningpro.com/api/webhooks/brand-intake"), true);
+    assert.equal(isAllowedCrmUrl("http://insecure.example.com/hook"), false);
+    assert.equal(
+      resolveCrmWebhookUrl({ CRM_INTAKE_URL: " https://crm.example.com/api/webhooks/brand-intake " } as unknown as NodeJS.ProcessEnv),
+      "https://crm.example.com/api/webhooks/brand-intake"
+    );
+    assert.equal(
+      resolveCrmWebhookSecret({ BRAND_INTAKE_SECRET: " sec-1 " } as unknown as NodeJS.ProcessEnv),
+      "sec-1"
+    );
+  });
+});
