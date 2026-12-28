@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  DEFAULT_BRAND_INTAKE_URL,
+  LEGACY_SNOW_WEBHOOK_URL,
   buildIdahoSnowCrmPayload,
   isAllowedCrmUrl,
   resolveCrmWebhookSecret,
@@ -76,15 +78,38 @@ describe("idaho-snow-co CRM payload builder", () => {
     assert.equal(meta.portfolio_count, "6 – 15 Vacation Properties");
   });
 
-  it("resolves webhook URL and secrets safely", () => {
-    assert.equal(isAllowedCrmUrl("https://crm.premiercleaningpro.com/api/webhooks/brand-intake"), true);
+  it("resolves webhook URL and secrets safely for both brand-intake and legacy webhook", () => {
+    assert.equal(isAllowedCrmUrl(DEFAULT_BRAND_INTAKE_URL), true);
     assert.equal(isAllowedCrmUrl("http://insecure.example.com/hook"), false);
+    assert.equal(resolveCrmWebhookUrl({}), DEFAULT_BRAND_INTAKE_URL);
     assert.equal(
-      resolveCrmWebhookUrl({ CRM_INTAKE_URL: " https://crm.example.com/api/webhooks/brand-intake " } as unknown as NodeJS.ProcessEnv),
+      resolveCrmWebhookUrl({ CRM_INTAKE_SECRET: "intake-sec" }),
+      DEFAULT_BRAND_INTAKE_URL
+    );
+    assert.equal(
+      resolveCrmWebhookUrl({ CRM_WEBHOOK_SECRET: "legacy-sec" }),
+      LEGACY_SNOW_WEBHOOK_URL
+    );
+    assert.equal(
+      resolveCrmWebhookUrl({ CRM_INTAKE_URL: " https://crm.example.com/api/webhooks/brand-intake " }),
       "https://crm.example.com/api/webhooks/brand-intake"
     );
     assert.equal(
-      resolveCrmWebhookSecret({ BRAND_INTAKE_SECRET: " sec-1 " } as unknown as NodeJS.ProcessEnv),
+      resolveCrmWebhookSecret(
+        { CRM_WEBHOOK_SECRET: "legacy-sec", CRM_INTAKE_SECRET: "intake-sec" },
+        LEGACY_SNOW_WEBHOOK_URL
+      ),
+      "legacy-sec"
+    );
+    assert.equal(
+      resolveCrmWebhookSecret(
+        { CRM_WEBHOOK_SECRET: "legacy-sec", CRM_INTAKE_SECRET: "intake-sec" },
+        DEFAULT_BRAND_INTAKE_URL
+      ),
+      "intake-sec"
+    );
+    assert.equal(
+      resolveCrmWebhookSecret({ BRAND_INTAKE_SECRET: " sec-1 " }),
       "sec-1"
     );
   });

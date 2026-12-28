@@ -376,7 +376,7 @@ async function forwardToCrmWebhook(payload: {
     return false;
   }
 
-  const webhookSecret = resolveCrmWebhookSecret();
+  const webhookSecret = resolveCrmWebhookSecret(process.env, webhookUrl);
   if (!webhookSecret) {
     console.warn("[IdahoSnowCo] CRM webhook secret not configured; skipping CRM forward.");
     return false;

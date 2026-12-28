@@ -39,15 +39,44 @@ export function isAllowedCrmUrl(raw: string): boolean {
   }
 }
 
-export function resolveCrmWebhookUrl(env: NodeJS.ProcessEnv = process.env): string {
-  return (
-    env.CRM_INTAKE_URL?.trim() ||
-    env.CRM_WEBHOOK_URL?.trim() ||
-    "https://crm.premiercleaningpro.com/api/webhooks/idaho-snow-co"
+export const DEFAULT_BRAND_INTAKE_URL =
+  "https://crm.premiercleaningpro.com/api/webhooks/brand-intake";
+export const LEGACY_SNOW_WEBHOOK_URL =
+  "https://crm.premiercleaningpro.com/api/webhooks/idaho-snow-co";
+
+export function resolveCrmWebhookUrl(
+  env: Record<string, string | undefined> = process.env
+): string {
+  const intakeUrl = env.CRM_INTAKE_URL?.trim();
+  if (intakeUrl) return intakeUrl;
+
+  const webhookUrl = env.CRM_WEBHOOK_URL?.trim();
+  if (webhookUrl) return webhookUrl;
+
+  const hasLegacySecret = Boolean(env.CRM_WEBHOOK_SECRET?.trim());
+  const hasIntakeSecret = Boolean(
+    env.CRM_INTAKE_SECRET?.trim() || env.BRAND_INTAKE_SECRET?.trim()
   );
+  if (hasLegacySecret && !hasIntakeSecret) {
+    return LEGACY_SNOW_WEBHOOK_URL;
+  }
+
+  return DEFAULT_BRAND_INTAKE_URL;
 }
 
-export function resolveCrmWebhookSecret(env: NodeJS.ProcessEnv = process.env): string {
+export function resolveCrmWebhookSecret(
+  env: Record<string, string | undefined> = process.env,
+  webhookUrl?: string
+): string {
+  if (webhookUrl?.includes("/api/webhooks/idaho-snow-co")) {
+    return (
+      env.CRM_WEBHOOK_SECRET?.trim() ||
+      env.CRM_INTAKE_SECRET?.trim() ||
+      env.BRAND_INTAKE_SECRET?.trim() ||
+      ""
+    );
+  }
+
   return (
     env.CRM_INTAKE_SECRET?.trim() ||
     env.BRAND_INTAKE_SECRET?.trim() ||
