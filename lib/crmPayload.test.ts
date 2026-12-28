@@ -49,6 +49,10 @@ describe("idaho-snow-co CRM payload builder", () => {
     assert.equal(brandPayload.estimated_value, 1275);
     const brandMeta = brandPayload.metadata as Record<string, unknown>;
     assert.equal(brandMeta.sms_opt_in, false);
+    assert.equal(brandMeta.property_type, "cabin_second_home");
+    assert.equal(brandMeta.town, "McCall");
+    assert.equal(brandMeta.roof_pitch_or_type, "standing-seam-metal / steep-a-frame");
+    assert.equal(brandMeta.wants_monitoring_retainer, false);
     assert.equal(brandMeta.roof_material, "standing-seam-metal");
     assert.equal(brandMeta.waiver_accepted, true);
     assert.deepEqual(brandMeta.photo_urls, [baseInput.photoUrl]);
@@ -60,13 +64,17 @@ describe("idaho-snow-co CRM payload builder", () => {
     assert.equal(legacyPayload.brand, "idaho-snow-co");
     assert.equal(legacyPayload.sms_opt_in, false);
     assert.equal(legacyPayload.estimated_value, 1275);
+    assert.equal(legacyPayload.wants_monitoring_retainer, false);
   });
 
-  it("sets sms_opt_in=true when opted in and flags property-manager lead_source", () => {
+  it("sets sms_opt_in=true when opted in, flags property-manager lead_source, and captures monitoring retainer intent", () => {
     const payload = buildIdahoSnowCrmPayload(
       {
         ...baseInput,
         smsOptIn: true,
+        propertyType: "vrbo_str",
+        town: "Donnelly",
+        wantsMonitoringRetainer: true,
         urgency: "property-manager-partner",
         portfolioCount: "6 – 15 Vacation Properties",
       },
@@ -75,6 +83,9 @@ describe("idaho-snow-co CRM payload builder", () => {
     assert.equal(payload.sms_opt_in, true);
     assert.equal(payload.lead_source, "idahosnowco.com/property-manager");
     const meta = payload.metadata as Record<string, unknown>;
+    assert.equal(meta.property_type, "vrbo_str");
+    assert.equal(meta.town, "Donnelly");
+    assert.equal(meta.wants_monitoring_retainer, true);
     assert.equal(meta.portfolio_count, "6 – 15 Vacation Properties");
   });
 

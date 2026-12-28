@@ -56,12 +56,22 @@ interface QuoteCalculatorProps {
   id?: string;
 }
 
+type PropertyTypeId = "primary_home" | "cabin_second_home" | "vrbo_str" | "commercial";
+
+const PROPERTY_TYPE_OPTIONS: { id: PropertyTypeId; label: string; sub: string }[] = [
+  { id: "primary_home", label: "Primary Home", sub: "Year-round residence" },
+  { id: "cabin_second_home", label: "Cabin / 2nd Home", sub: "Unoccupied between trips" },
+  { id: "vrbo_str", label: "VRBO / STR", sub: "Guest turnovers & safety" },
+  { id: "commercial", label: "Commercial / HOA", sub: "Lodges, shops & multi-unit" },
+];
+
 interface SubmissionSuccess {
   referenceId: string;
   locationName: string;
   estimateLow: number;
   estimateHigh: number;
   message: string;
+  wantsMonitoringRetainer: boolean;
 }
 
 const TIMING_OPTIONS = [
@@ -81,6 +91,7 @@ export function QuoteCalculator({
   const corridorGroups = useMemo(() => getLocationsByCorridorZone(), []);
 
   const [locationSlug, setLocationSlug] = useState<string>(defaultLocationSlug);
+  const [propertyType, setPropertyType] = useState<PropertyTypeId>("cabin_second_home");
   const [roofSize, setRoofSize] = useState<RoofSizeId>("1500-2500");
   const [roofMaterial, setRoofMaterial] =
     useState<RoofMaterialId>("standing-seam-metal");
@@ -90,6 +101,7 @@ export function QuoteCalculator({
   );
   const [addons, setAddons] = useState<QuoteAddonId[]>([]);
   const [flexibleRouteDay, setFlexibleRouteDay] = useState<boolean>(false);
+  const [wantsMonitoringRetainer, setWantsMonitoringRetainer] = useState<boolean>(false);
   const [exclusivityNote, setExclusivityNote] = useState<string | null>(null);
 
   // Lead Capture Form Fields
@@ -253,12 +265,18 @@ export function QuoteCalculator({
         },
         body: JSON.stringify({
           locationSlug,
+          propertyType,
+          property_type: propertyType,
           roofSize,
           roofMaterial,
           roofPitch,
           snowDepth,
           addons,
           flexibleRouteDay: quote.flexibleRouteDayApplied,
+          wantsMonitoringRetainer:
+            wantsMonitoringRetainer || addons.includes("seasonal-cabin-monitoring"),
+          wants_monitoring_retainer:
+            wantsMonitoringRetainer || addons.includes("seasonal-cabin-monitoring"),
           waiverAccepted: true,
           smsOptIn: smsOptIn === true,
           sms_opt_in: smsOptIn === true,
@@ -309,6 +327,8 @@ export function QuoteCalculator({
         estimateLow: data.estimate.low,
         estimateHigh: data.estimate.high,
         message: data.message || "Your quote has been locked in.",
+        wantsMonitoringRetainer:
+          wantsMonitoringRetainer || addons.includes("seasonal-cabin-monitoring"),
       });
     } catch {
       setSubmitError(
@@ -446,6 +466,38 @@ export function QuoteCalculator({
                 {selectedLocation.recommendedTimingNote}
               </p>
             ) : null}
+          </div>
+
+          {/* 1b. Property Type */}
+          <div>
+            <p className="mb-2.5 flex items-center gap-2 text-sm font-bold text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-sky-500/20 text-xs font-extrabold text-sky-300">
+                1b
+              </span>
+              <span>Property Type</span>
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="Property type">
+              {PROPERTY_TYPE_OPTIONS.map((opt) => {
+                const active = propertyType === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setPropertyType(opt.id)}
+                    className={`rounded-xl border p-2.5 text-left transition-all ${
+                      active
+                        ? "border-sky-400 bg-sky-500/15 ring-1 ring-sky-400"
+                        : "border-slate-700/80 bg-slate-900/70 hover:border-slate-500"
+                    }`}
+                  >
+                    <span className="block text-xs font-bold text-white">{opt.label}</span>
+                    <span className="block text-[11px] text-slate-400 mt-0.5">{opt.sub}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* 2. Home Footprint / Roof Size */}
@@ -722,6 +774,49 @@ export function QuoteCalculator({
                 </div>
               </label>
 
+              {/* Non-Pushy Annual Hwy 55 Cabin & VRBO Monitoring Retainer Toggle */}
+              <label
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${
+                  wantsMonitoringRetainer || addons.includes("seasonal-cabin-monitoring")
+                    ? "border-sky-400 bg-sky-500/15 ring-1 ring-sky-400/60"
+                    : "border-sky-500/30 bg-sky-950/20 hover:border-sky-400/60"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={wantsMonitoringRetainer || addons.includes("seasonal-cabin-monitoring")}
+                  onChange={(e) => setWantsMonitoringRetainer(e.target.checked)}
+                  className="sr-only"
+                />
+                <span
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
+                    wantsMonitoringRetainer || addons.includes("seasonal-cabin-monitoring")
+                      ? "border-sky-400 bg-sky-400 text-slate-950"
+                      : "border-sky-500/60 bg-slate-950"
+                  }`}
+                >
+                  {wantsMonitoringRetainer || addons.includes("seasonal-cabin-monitoring") ? (
+                    <Check className="h-3.5 w-3.5 stroke-[3]" />
+                  ) : null}
+                </span>
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
+                      <ShieldCheck className="h-4 w-4 text-sky-400" />
+                      <span>Include Annual Hwy 55 Cabin &amp; VRBO Monitoring Retainer Option</span>
+                    </span>
+                    <span className="rounded-full bg-sky-500/20 px-2.5 py-0.5 text-xs font-bold text-sky-300">
+                      Optional · $0 Today
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Just planning ahead? Check this and we&apos;ll send a no-obligation
+                    annual storm-monitoring &amp; priority-dispatch retainer quote alongside
+                    your one-time storm estimate—no extra charge added today.
+                  </p>
+                </div>
+              </label>
+
               {exclusivityNote ? (
                 <p className="rounded-xl border border-amber-500/30 bg-amber-950/25 px-3.5 py-2 text-xs text-amber-200">
                   {exclusivityNote}
@@ -847,6 +942,29 @@ export function QuoteCalculator({
                   </strong>{" "}
                   for <strong>{successData.locationName}</strong>.
                 </p>
+
+                {!successData.wantsMonitoringRetainer ? (
+                  <div className="mt-4 rounded-xl border border-sky-500/35 bg-sky-950/35 p-4 text-xs text-slate-200">
+                    <p className="font-bold text-sky-300">
+                      Own a Hwy 55 cabin or VRBO? Consider Annual Monitoring
+                    </p>
+                    <p className="mt-1 leading-relaxed text-slate-300">
+                      Convert this one-time storm clearing into proactive winter snow-load
+                      monitoring with priority guest-turnover dispatch across McCall, Donnelly,
+                      Cascade, and Garden Valley.
+                    </p>
+                    <Link
+                      href="/property-managers"
+                      className="mt-2.5 inline-flex items-center gap-1.5 font-bold text-sky-300 underline hover:text-sky-200"
+                    >
+                      Explore Annual Cabin &amp; VRBO Retainer Options →
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-xl border border-sky-500/35 bg-sky-950/35 px-3.5 py-2.5 text-xs text-sky-200">
+                    We noted your interest in the <strong>Annual Hwy 55 Cabin &amp; VRBO Monitoring Retainer</strong> and will include a no-obligation option with your quote.
+                  </div>
+                )}
 
                 <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                   <a

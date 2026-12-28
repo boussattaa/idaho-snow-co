@@ -5,6 +5,9 @@ export interface IdahoSnowCrmInput {
   email: string;
   address: string;
   city: string;
+  town?: string;
+  propertyType?: "primary_home" | "cabin_second_home" | "vrbo_str" | "commercial";
+  wantsMonitoringRetainer?: boolean;
   travelZone: string;
   roofSize: string;
   roofMaterial: string;
@@ -96,14 +99,23 @@ export function buildIdahoSnowCrmPayload(
     ? "idahosnowco.com/property-manager"
     : "idahosnowco.com/quote";
   const photoUrls = input.photoUrl ? [input.photoUrl] : [];
+  const wantsMonitoringRetainer =
+    input.wantsMonitoringRetainer === true ||
+    input.addons.includes("seasonal-cabin-monitoring");
+  const town = input.town || input.city;
+  const roofPitchOrType = `${input.roofMaterial} / ${input.roofPitch}`;
 
   const metadata: Record<string, unknown> = {
+    property_type: input.propertyType || "cabin_second_home",
+    town,
     travel_zone: input.travelZone,
     roof_size: input.roofSize,
     roof_material: input.roofMaterial,
     roof_pitch: input.roofPitch,
+    roof_pitch_or_type: roofPitchOrType,
     snow_depth: input.snowDepth,
     addons: input.addons,
+    wants_monitoring_retainer: wantsMonitoringRetainer,
     estimated_low: input.estimatedLow,
     estimated_high: input.estimatedHigh,
     estimated_value: estimatedValue,
@@ -152,12 +164,16 @@ export function buildIdahoSnowCrmPayload(
     email: input.email,
     address: input.address,
     city: input.city,
+    town,
+    property_type: input.propertyType || "cabin_second_home",
     travel_zone: input.travelZone,
     roof_size: input.roofSize,
     roof_material: input.roofMaterial,
     roof_pitch: input.roofPitch,
+    roof_pitch_or_type: roofPitchOrType,
     snow_depth: input.snowDepth,
     addons: input.addons,
+    wants_monitoring_retainer: wantsMonitoringRetainer,
     estimated_low: input.estimatedLow,
     estimated_high: input.estimatedHigh,
     estimated_value: estimatedValue,

@@ -51,6 +51,14 @@ const quoteSubmissionSchema = z.object({
     )
     .default([]),
   flexibleRouteDay: z.boolean().default(false),
+  propertyType: z
+    .enum(["primary_home", "cabin_second_home", "vrbo_str", "commercial"])
+    .optional(),
+  property_type: z
+    .enum(["primary_home", "cabin_second_home", "vrbo_str", "commercial"])
+    .optional(),
+  wantsMonitoringRetainer: z.boolean().optional().default(false),
+  wants_monitoring_retainer: z.boolean().optional(),
   waiverAccepted: z.literal(true, {
     errorMap: () => ({
       message:
@@ -384,6 +392,11 @@ async function forwardToCrmWebhook(payload: {
 
   const urgencyValue = payload.parsed.urgency || payload.parsed.preferredTiming;
   const smsOptIn = payload.parsed.smsOptIn === true || payload.parsed.sms_opt_in === true;
+  const propertyType = payload.parsed.propertyType || payload.parsed.property_type || "cabin_second_home";
+  const wantsMonitoringRetainer =
+    payload.parsed.wantsMonitoringRetainer === true ||
+    payload.parsed.wants_monitoring_retainer === true ||
+    payload.parsed.addons.includes("seasonal-cabin-monitoring");
 
   const body = buildIdahoSnowCrmPayload(
     {
@@ -393,6 +406,9 @@ async function forwardToCrmWebhook(payload: {
       email: payload.parsed.email,
       address: payload.parsed.propertyAddress,
       city: payload.locationName,
+      town: payload.locationName,
+      propertyType,
+      wantsMonitoringRetainer,
       travelZone: payload.travelZoneName,
       roofSize: payload.parsed.roofSize,
       roofMaterial: payload.parsed.roofMaterial,
